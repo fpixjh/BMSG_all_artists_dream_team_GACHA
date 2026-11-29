@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="BMSGアーティストから5人のドリームチームを作るファンメイドガチャ">
+<title>BMSG DREAM TEAM GACHA</title>
+<style>
+:root{color-scheme:light;--ink:#111;--muted:#777;--line:#e5e5e5;--paper:#fff;--soft:#f5f5f5}
+*{box-sizing:border-box}body{margin:0;background:#f1f1f1;color:var(--ink);font-family:Arial,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+main{width:min(100%,560px);margin:0 auto;padding:20px 16px 36px}
+.hero{background:#111;color:white;border-radius:16px;padding:30px 18px;text-align:center}
+.eyebrow{font-size:10px;letter-spacing:4px;color:#aaa}.hero h1{font-size:clamp(25px,7vw,34px);line-height:1.15;font-weight:900;letter-spacing:2px;margin:15px 0 7px}.hero p{font-size:11px;color:#bbb;letter-spacing:1px}
+.tags{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:22px}.tag{font-size:10px;border:1px solid #555;border-radius:30px;padding:5px 10px;color:#ddd;letter-spacing:1px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 22px}.stat{background:white;padding:13px 8px;border-radius:10px;text-align:center}.stat strong{display:block;font-size:20px}.stat span{font-size:10px;color:var(--muted)}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 11px}.section-head b{font-size:13px;letter-spacing:2px}.status{font-size:10px;border:1px solid var(--line);border-radius:30px;padding:5px 10px;color:#666}
+.slots{display:grid;gap:9px}.slot{display:flex;align-items:center;gap:13px;min-height:78px;padding:13px;border:1px solid var(--line);border-radius:11px;background:white}.slot.waiting{justify-content:center;color:#999;font-size:12px;letter-spacing:2px}.number{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#111;color:white;font-size:12px;font-weight:800;flex-shrink:0}.name{font-size:16px;font-weight:850}.group{font-size:10px;color:#888;letter-spacing:1px;margin-top:4px}.selected{margin-left:auto;font-size:10px;color:#888}
+@keyframes reveal{0%{opacity:0;transform:translateY(13px) scale(.96)}60%{opacity:1;transform:translateY(-3px) scale(1.02)}100%{opacity:1;transform:none}}.revealing{animation:reveal .65s ease-out}
+button{font:inherit;cursor:pointer}.primary{width:100%;border:0;border-radius:9px;background:#111;color:white;padding:16px;font-weight:800;letter-spacing:2px;margin-top:14px}.primary:disabled{opacity:.55;cursor:wait}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}.secondary{background:white;border:1px solid var(--line);border-radius:9px;padding:12px;font-size:12px;font-weight:700}.secondary:disabled{opacity:.4;cursor:not-allowed}
+.complete{text-align:center;font-size:11px;letter-spacing:2px;color:#666;padding:14px 0}.hidden{display:none!important}
+details{background:white;border:1px solid var(--line);border-radius:10px;padding:13px 14px}summary{font-size:12px;cursor:pointer;color:#555}.artist-list{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:12px}.artist{font-size:12px;padding:9px 0;border-bottom:1px solid #eee}.artist small{display:block;color:#888;font-size:10px;margin-top:3px}.foot{text-align:center;color:#888;font-size:10px;line-height:1.7;margin:22px 0 0}
+.toast{background:#222;color:white;padding:12px;border-radius:8px;font-size:12px;margin-top:10px;white-space:pre-wrap}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main>
+ <header class="hero">
+  <div class="eyebrow">BMSG ALL ARTISTS PROJECT</div>
+  <h1>DREAM TEAM<br>GACHA</h1>
+  <p>CREATE YOUR OWN DREAM LINEUP.</p>
+  <div class="tags"><span class="tag">5 MEMBERS</span><span class="tag">EQUAL PROBABILITY</span><span class="tag">NO DUPLICATES</span></div>
+ </header>
+ <section class="stats" aria-label="ガチャ情報">
+  <div class="stat"><strong>5</strong><span>TEAM MEMBERS</span></div>
+  <div class="stat"><strong id="total">—</strong><span>ARTISTS</span></div>
+  <div class="stat"><strong>1/N</strong><span>EACH CHANCE</span></div>
+ </section>
+ <div class="section-head"><b>YOUR DREAM TEAM</b><span class="status" id="status">READY</span></div>
+ <section class="slots" id="slots" aria-live="polite">
+  <div class="slot waiting">01　？？？</div><div class="slot waiting">02　？？？</div><div class="slot waiting">03　？？？</div><div class="slot waiting">04　？？？</div><div class="slot waiting">05　？？？</div>
+ </section>
+ <div id="complete" class="complete hidden">YOUR TEAM IS COMPLETE.</div>
+ <button class="primary" id="draw">GACHA START　→</button>
+ <div class="actions"><button class="secondary" id="again" disabled>もう一度引く</button><button class="secondary" id="share" disabled>チームを共有する ↗</button></div>
+ <div class="section-head"><b>ARTIST LIST</b><span id="list-count" class="status"></span></div>
+ <details><summary>排出対象アーティストを確認する</summary><div class="artist-list" id="artist-list"></div></details>
+ <div id="toast" class="toast hidden" role="status"></div>
+ <p class="foot">Unofficial fan-made tool.<br>Not affiliated with BMSG or its artists.</p>
+</main>
+<script>
+const artists = [
+ ['SKY-HI','BMSG'],['Novel Core','BMSG'],['Aile The Shota','BMSG'],['REIKO','BMSG'],['edhiii boi','BMSG'],
+ ...['SOTA','SHUNTO','MANATO','RYUHEI','JUNON','LEO'].map(n=>[n,'BE:FIRST']),
+ ...['KAIRYU','NAOYA','RAN','SEITO','RYUKI','TAKUTO','HAYATO','EIKI'].map(n=>[n,'MAZZEL']),
+ ...['RUI','TAIKI','KANON','GOICHI','ADAM'].map(n=>[n,'STARGLOW']),
+ ...['CHIKA','NAOKO','JISOO','YURI','MOMOKA','KOHARU','MAHINA'].map(n=>[n,'HANA']),
+ ['ふみの','BMSG'],['ASHA','TAKARA'],['KOKONA','TAKARA'],['Ayumu Imazu','BMSG'],['BANVOX','BMSG'],['SALU','BMSG'],
+ ...['YUTA','KEI','RAIKI','TAICHI','KANTA','REN','KAIRI','KEITO','COTA','RYOMA','AOI','HAL','YU','KEISHIN','RYOTO','ISANA','LEON','KAITO','TOMOKI','N-REN','YAMATO','MITSUHIKO','TERUHIKO','SHUTO'].map(n=>[n,'BMSG TRAINEE'])
+];
+const $=id=>document.getElementById(id);
+let team=[],busy=false;
+$('total').textContent=artists.length;
+$('list-count').textContent=artists.length+' ARTISTS';
+$('artist-list').innerHTML=artists.map(([n,g])=>`<div class="artist"><b>${n}</b><small>${g}</small></div>`).join('');
+function render(){
+ $('slots').innerHTML=Array.from({length:5},(_,i)=>{const a=team[i];return a?
+  `<div class="slot revealing"><div class="number">0${i+1}</div><div><div class="name">${a[0]}</div><div class="group">${a[1]}</div></div><span class="selected">SELECTED</span></div>`:
+  `<div class="slot waiting">0${i+1}　？？？</div>`}).join('');
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function draw(){
+ if(busy)return;busy=true;team=[];$('complete').classList.add('hidden');$('status').textContent='DRAWING...';
+ $('draw').disabled=true;$('draw').textContent='REVEALING...';$('again').disabled=true;$('share').disabled=true;render();
+ const pool=[...artists];
+ for(let i=0;i<5;i++){await sleep(650);const index=Math.floor(Math.random()*pool.length);team.push(pool.splice(index,1)[0]);render();await sleep(650);}
+ $('complete').classList.remove('hidden');$('status').textContent='COMPLETE';$('draw').disabled=false;$('draw').textContent='DRAW AGAIN　→';$('again').disabled=false;$('share').disabled=false;busy=false;
+}
+$('draw').addEventListener('click',draw);$('again').addEventListener('click',draw);
+$('share').addEventListener('click',async()=>{
+ const message='MY BMSG DREAM TEAM\\n\\n'+team.map((a,i)=>(i+1)+'. '+a[0]+' ('+a[1]+')').join('\\n')+'\\n\\nBMSG DREAM TEAM GACHA';
+ try{if(navigator.share){await navigator.share({title:'My BMSG Dream Team',text:message});}
+ else{await navigator.clipboard.writeText(message);showToast('チームをコピーしたよ！');}}
+ catch(e){if(e.name!=='AbortError')showToast('共有できなかったみたい。もう一度試してね。');}
+});
+function showToast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');}
+</script>
+</body>
+</html>
